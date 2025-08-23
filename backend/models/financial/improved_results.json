@@ -1,0 +1,25 @@
+{
+  "random_forest": {
+    "train_accuracy": 0.8085212874840593,
+    "test_accuracy": 0.7945992926931607,
+    "cv_mean": 0.7934834581335843,
+    "cv_std": 0.001018596339006047,
+    "overfit_gap": 0.013921994790898617
+  },
+  "gradient_boosting": {
+    "train_accuracy": 0.8015950440345443,
+    "test_accuracy": 0.7951447581370257,
+    "overfit_gap": 0.006450285897518615
+  },
+  "ensemble": {
+    "test_accuracy": 0.7954504585506204
+  },
+  "metadata": {
+    "timestamp": "2025-08-22T14:00:32.769022",
+    "total_samples": 834147,
+    "train_samples": 667317,
+    "test_samples": 166830,
+    "features": 5,
+    "class_balance": 0.2105036642222534
+  }
+}
