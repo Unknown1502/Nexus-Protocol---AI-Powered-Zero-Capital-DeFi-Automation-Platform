@@ -36,6 +36,7 @@ backend/data/datasets/
 backend/data/datasets/financial/
 backend/data/datasets/financial/**/*.csv
 backend/data/datasets/financial/**/*.txt
+backend/data/datasets/financial/crypto/btcusd_1-min_data.csv
 btcusd_1-min_data.csv
 
 # Node.js

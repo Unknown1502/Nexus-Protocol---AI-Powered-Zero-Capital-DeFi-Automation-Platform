@@ -13,6 +13,16 @@ import {
   Cloud, GitBranch, FileText, RefreshCw, Wallet
 } from 'lucide-react';
 
+// Extend Window interface for Ethereum
+declare global {
+  interface Window {
+    ethereum?: {
+      request: (args: { method: string; params?: any[] }) => Promise<any>;
+      isMetaMask?: boolean;
+    };
+  }
+}
+
 // Animation variants
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -107,6 +117,11 @@ const PolishedDashboard: React.FC = () => {
   const [transactionHistory, setTransactionHistory] = useState<any[]>([]);
   const [opportunities, setOpportunities] = useState<any[]>([]);
   
+  // Wallet connection state
+  const [walletConnected, setWalletConnected] = useState(false);
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number>(0);
+  
   // Real-time data from API
   const [realtimeData, setRealtimeData] = useState({
     totalVolume: 1423059,
@@ -124,6 +139,37 @@ const PolishedDashboard: React.FC = () => {
 
   // API Base URL
   const API_URL = 'http://localhost:8001';
+
+  // Wallet connection functions
+  const connectWallet = async () => {
+    try {
+      if (typeof window.ethereum !== 'undefined') {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        if (accounts.length > 0) {
+          setWalletConnected(true);
+          setWalletAddress(accounts[0]);
+          
+          // Get balance
+          const balance = await window.ethereum.request({
+            method: 'eth_getBalance',
+            params: [accounts[0], 'latest']
+          });
+          setWalletBalance(parseFloat(balance) / Math.pow(10, 18)); // Convert from wei to ETH
+        }
+      } else {
+        setApiError('MetaMask not detected. Please install MetaMask to connect your wallet.');
+      }
+    } catch (error) {
+      console.error('Error connecting wallet:', error);
+      setApiError('Failed to connect wallet. Please try again.');
+    }
+  };
+
+  const disconnectWallet = () => {
+    setWalletConnected(false);
+    setWalletAddress(null);
+    setWalletBalance(0);
+  };
 
   // Execute arbitrage opportunity
   const executeArbitrage = async (opportunity: any) => {
@@ -940,6 +986,28 @@ const PolishedDashboard: React.FC = () => {
             </div>
             
             <div className="flex items-center gap-4">
+              {/* Wallet Connection */}
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={walletConnected ? disconnectWallet : connectWallet}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  walletConnected
+                    ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300'
+                    : 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-800'
+                }`}
+              >
+                <Wallet size={16} />
+                {walletConnected ? (
+                  <span>
+                    {walletAddress?.slice(0, 6)}...{walletAddress?.slice(-4)} 
+                    ({walletBalance.toFixed(4)} ETH)
+                  </span>
+                ) : (
+                  <span>Connect Wallet</span>
+                )}
+              </motion.button>
+
               {/* Timeframe Selector - only show on dashboard */}
               {activeTab === 'dashboard' && (
                 <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
