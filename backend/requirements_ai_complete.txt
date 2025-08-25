@@ -1,0 +1,67 @@
+# Core Dependencies
+fastapi==0.104.1
+uvicorn==0.24.0
+websockets==12.0
+aiohttp==3.9.0
+pydantic==2.5.0
+
+# Data Processing
+pandas==2.1.3
+numpy==1.26.2
+scipy==1.11.4
+
+# Machine Learning
+scikit-learn==1.3.2
+joblib==1.3.2
+
+# Technical Analysis
+# Note: TA-Lib requires special installation on Windows
+# See installation instructions in README
+# TA-Lib==0.4.28
+
+# Blockchain & Web3
+web3==6.11.3
+eth-account==0.10.0
+ccxt==4.1.22
+
+# Network Analysis
+networkx==3.2.1
+
+# Database
+sqlalchemy==2.0.23
+redis==5.0.1
+
+# Monitoring & Logging
+python-dotenv==1.0.0
+colorlog==6.8.0
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+
+# Additional ML Libraries (optional, for enhanced models)
+xgboost==2.0.2
+lightgbm==4.1.0
+
+# Sentiment Analysis
+textblob==0.17.1
+vaderSentiment==3.3.2
+
+# API Rate Limiting
+slowapi==0.1.9
+
+# Scheduling
+apscheduler==3.10.4
+
+# Data Validation
+marshmallow==3.20.1
+
+# HTTP Client
+httpx==0.25.2
+
+# Crypto utilities
+pycryptodome==3.19.0
+
+# Performance
+cython==3.0.6
+numba==0.58.1

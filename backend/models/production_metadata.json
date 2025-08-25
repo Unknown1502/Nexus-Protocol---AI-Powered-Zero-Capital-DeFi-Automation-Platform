@@ -1,0 +1,30 @@
+{
+  "training_date": "2025-08-25T02:56:46.586578",
+  "models": {
+    "liquidity_predictor": {
+      "test_r2": 0.9953022157564987,
+      "type": "ensemble_regressor"
+    },
+    "profit_predictor": {
+      "test_accuracy": 0.9797872340425532,
+      "type": "ensemble_classifier"
+    },
+    "whale_detector": {
+      "anomaly_rate": 0.05319148936170213,
+      "type": "isolation_forest"
+    },
+    "gas_optimizer": {
+      "test_r2": 0.5330502922676144,
+      "type": "ensemble_regressor"
+    }
+  },
+  "techniques_used": [
+    "L1/L2 Regularization",
+    "Ensemble Methods",
+    "Cross-validation",
+    "Feature Selection",
+    "Robust Scaling",
+    "Hyperparameter Tuning"
+  ],
+  "overfitting_prevention": true
+}

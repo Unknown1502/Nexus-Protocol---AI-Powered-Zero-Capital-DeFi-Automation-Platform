@@ -1,0 +1,473 @@
+name: Nexus Protocol CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop, staging ]
+  pull_request:
+    branches: [ main, develop ]
+  release:
+    types: [ created ]
+
+env:
+  NODE_VERSION: '18'
+  PYTHON_VERSION: '3.9'
+  DOCKER_REGISTRY: ghcr.io
+  IMAGE_NAME: nexus-protocol
+
+jobs:
+  # ============================================
+  # TESTING JOBS
+  # ============================================
+  
+  backend-tests:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nexus_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Cache Python dependencies
+      uses: actions/cache@v3
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements*.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+    
+    - name: Install dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements_arbitrage.txt
+        pip install -r requirements_ml_training.txt
+        pip install pytest pytest-cov pytest-asyncio black flake8 mypy
+    
+    - name: Run linting
+      run: |
+        cd backend
+        black --check src/
+        flake8 src/ --max-line-length=120
+    
+    - name: Run type checking
+      run: |
+        cd backend
+        mypy src/ --ignore-missing-imports
+      continue-on-error: true
+    
+    - name: Run unit tests
+      run: |
+        cd backend
+        pytest tests/ -v --cov=src --cov-report=xml --cov-report=html
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nexus_test
+        SECRET_KEY: test-secret-key
+        ENVIRONMENT: test
+    
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        file: ./backend/coverage.xml
+        flags: backend
+        name: backend-coverage
+
+  frontend-tests:
+    name: Frontend Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install dependencies
+      run: |
+        cd frontend
+        npm ci
+    
+    - name: Run linting
+      run: |
+        cd frontend
+        npm run lint
+      continue-on-error: true
+    
+    - name: Run type checking
+      run: |
+        cd frontend
+        npm run type-check
+      continue-on-error: true
+    
+    - name: Run tests
+      run: |
+        cd frontend
+        npm test -- --coverage --watchAll=false
+      continue-on-error: true
+    
+    - name: Build frontend
+      run: |
+        cd frontend
+        npm run build
+    
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        file: ./frontend/coverage/lcov.info
+        flags: frontend
+        name: frontend-coverage
+
+  smart-contract-tests:
+    name: Smart Contract Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+    
+    - name: Install Hardhat dependencies
+      run: |
+        npm install --save-dev hardhat @nomiclabs/hardhat-ethers ethers @nomiclabs/hardhat-waffle
+        npm install --save-dev @openzeppelin/contracts
+    
+    - name: Compile contracts
+      run: npx hardhat compile
+      continue-on-error: true
+    
+    - name: Run contract tests
+      run: npx hardhat test
+      continue-on-error: true
+    
+    - name: Run contract coverage
+      run: npx hardhat coverage
+      continue-on-error: true
+
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-tests]
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+    
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        pip install -r requirements_arbitrage.txt
+    
+    - name: Install frontend dependencies
+      run: |
+        cd frontend
+        npm ci
+    
+    - name: Start backend server
+      run: |
+        cd backend
+        python run_api.py &
+        sleep 10
+      env:
+        DATABASE_URL: sqlite:///test.db
+        SECRET_KEY: test-secret-key
+        ENVIRONMENT: test
+    
+    - name: Run E2E tests
+      run: |
+        cd frontend
+        npm run test:e2e
+      continue-on-error: true
+
+  security-scan:
+    name: Security Scanning
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+    
+    - name: Upload Trivy results to GitHub Security
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'
+    
+    - name: Python security check
+      run: |
+        pip install safety bandit
+        cd backend
+        safety check --json
+        bandit -r src/ -f json -o bandit-report.json
+      continue-on-error: true
+    
+    - name: NPM audit
+      run: |
+        cd frontend
+        npm audit --audit-level=moderate
+      continue-on-error: true
+
+  # ============================================
+  # BUILD & DEPLOY JOBS
+  # ============================================
+
+  build-docker-images:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-tests, security-scan]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
+    
+    permissions:
+      contents: read
+      packages: write
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+    
+    - name: Log in to GitHub Container Registry
+      uses: docker/login-action@v2
+      with:
+        registry: ${{ env.DOCKER_REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v4
+      with:
+        images: ${{ env.DOCKER_REGISTRY }}/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=semver,pattern={{version}}
+          type=semver,pattern={{major}}.{{minor}}
+          type=sha
+    
+    - name: Build and push backend image
+      uses: docker/build-push-action@v4
+      with:
+        context: ./backend
+        file: ./backend/Dockerfile
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}-backend
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+    
+    - name: Build and push frontend image
+      uses: docker/build-push-action@v4
+      with:
+        context: ./frontend
+        file: ./frontend/Dockerfile
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}-frontend
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+  deploy-to-testnet:
+    name: Deploy to Testnet
+    runs-on: ubuntu-latest
+    needs: [build-docker-images]
+    if: github.ref == 'refs/heads/staging'
+    environment: testnet
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install Hardhat
+      run: |
+        npm install --save-dev hardhat @nomiclabs/hardhat-ethers ethers
+    
+    - name: Deploy smart contracts to testnet
+      run: |
+        npx hardhat run scripts/deploy.js --network goerli
+      env:
+        TESTNET_RPC_URL: ${{ secrets.TESTNET_RPC_URL }}
+        DEPLOYER_PRIVATE_KEY: ${{ secrets.TESTNET_DEPLOYER_KEY }}
+    
+    - name: Deploy backend to testnet
+      run: |
+        echo "Deploying backend to testnet..."
+        # Add your deployment script here
+        # Example: kubectl apply -f k8s/testnet/
+    
+    - name: Run smoke tests
+      run: |
+        cd backend
+        python -m pytest tests/smoke/ -v
+      env:
+        API_URL: https://testnet-api.nexusprotocol.io
+        NETWORK: testnet
+
+  deploy-to-mainnet:
+    name: Deploy to Mainnet
+    runs-on: ubuntu-latest
+    needs: [build-docker-images]
+    if: github.ref == 'refs/heads/main'
+    environment: mainnet
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Manual approval check
+      uses: trstringer/manual-approval@v1
+      with:
+        secret: ${{ github.TOKEN }}
+        approvers: lead-dev,cto
+        minimum-approvals: 2
+        issue-title: "Deploy to Mainnet"
+        issue-body: "Please approve mainnet deployment for commit ${{ github.sha }}"
+    
+    - name: Deploy smart contracts to mainnet
+      run: |
+        npx hardhat run scripts/deploy.js --network mainnet
+      env:
+        MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+        DEPLOYER_PRIVATE_KEY: ${{ secrets.MAINNET_DEPLOYER_KEY }}
+    
+    - name: Deploy backend to mainnet
+      run: |
+        echo "Deploying to mainnet..."
+        # Add your production deployment script
+    
+    - name: Verify deployment
+      run: |
+        cd backend
+        python -m pytest tests/smoke/ -v
+      env:
+        API_URL: https://api.nexusprotocol.io
+        NETWORK: mainnet
+    
+    - name: Notify team
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        text: 'Mainnet deployment completed!'
+        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+      if: always()
+
+  # ============================================
+  # MONITORING & REPORTING
+  # ============================================
+
+  performance-tests:
+    name: Performance Tests
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-tests]
+    if: github.event_name == 'push'
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Run load tests
+      run: |
+        pip install locust
+        cd backend/tests/performance
+        locust --headless --users 100 --spawn-rate 10 -t 60s --host http://localhost:8000
+      continue-on-error: true
+    
+    - name: Run lighthouse CI
+      uses: treosh/lighthouse-ci-action@v9
+      with:
+        urls: |
+          http://localhost:3000
+          http://localhost:3000/dashboard
+        uploadArtifacts: true
+        temporaryPublicStorage: true
+      continue-on-error: true
+
+  generate-docs:
+    name: Generate Documentation
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install documentation tools
+      run: |
+        pip install sphinx sphinx-rtd-theme autodoc
+        npm install -g @compodoc/compodoc
+    
+    - name: Generate backend docs
+      run: |
+        cd backend
+        sphinx-build -b html docs/source docs/build
+    
+    - name: Generate frontend docs
+      run: |
+        cd frontend
+        npx compodoc -p tsconfig.json
+    
+    - name: Deploy docs to GitHub Pages
+      uses: peaceiris/actions-gh-pages@v3
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: ./docs/build
+      if: github.ref == 'refs/heads/main'
+
+  notify-status:
+    name: Notify Build Status
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-tests, smart-contract-tests, security-scan]
+    if: always()
+    
+    steps:
+    - name: Slack Notification
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        text: |
+          Pipeline Status: ${{ job.status }}
+          Commit: ${{ github.sha }}
+          Author: ${{ github.actor }}
+          Branch: ${{ github.ref }}
+        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+      if: always()

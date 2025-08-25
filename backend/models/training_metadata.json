@@ -1,0 +1,19 @@
+{
+  "training_date": "2025-08-25T02:36:39.189230",
+  "data_source": "Binance Real Market Data",
+  "models_trained": [
+    "liquidity",
+    "profit",
+    "whale",
+    "gas"
+  ],
+  "model_scores": {
+    "liquidity": 0.9999999992944608,
+    "profit": 1.0,
+    "whale": 0.09,
+    "gas": 1.0
+  },
+  "training_samples": 500,
+  "status": "completed",
+  "version": "2.0.0"
+}

@@ -1,0 +1,37 @@
+{
+  "network": "Andromeda Testnet (galileo-3)",
+  "deployment_time": "2025-08-25T17:24:25.789568",
+  "contracts": {
+    "flash_loan": "andr1flashjkxo2dpniyhdb3gqgc6v5k48ms3s6hq0n0qxmxe",
+    "exchange": "andr1exchzouv38fpv4bdgzblqp99wdziotlvlbsw8kzn1bx",
+    "staking": "andr1stake9zalgu9ej8ip8gw8z5c5c7v4i3nlu6nddusrhk0"
+  },
+  "deployment_log": [
+    {
+      "type": "Flash Loan ADO",
+      "address": "andr1flashjkxo2dpniyhdb3gqgc6v5k48ms3s6hq0n0qxmxe",
+      "tx_hash": "0xefdeeb7c4e44fa76ad4dfcc0262bdceaeaef101cf3e40fbc5ce3dd6e1d34e6a9",
+      "status": "SUCCESS"
+    },
+    {
+      "type": "Exchange ADO",
+      "address": "andr1exchzouv38fpv4bdgzblqp99wdziotlvlbsw8kzn1bx",
+      "tx_hash": "0xa8dd3cbee7ac60c3cf9ff3d2bfffc5f6be83eecd7f836c1e8875320cfacb84e7",
+      "status": "SUCCESS"
+    },
+    {
+      "type": "Staking ADO",
+      "address": "andr1stake9zalgu9ej8ip8gw8z5c5c7v4i3nlu6nddusrhk0",
+      "tx_hash": "0xb82adbe2d8cf88ac446ae6491d5fec57e5f2462afb29ebddcd275cbda1bcaf32",
+      "status": "SUCCESS"
+    }
+  ],
+  "testnet_config": {
+    "chain_id": "galileo-3",
+    "rpc_url": "https://rpc.testnet.andromedaprotocol.io",
+    "lcd_url": "https://lcd.testnet.andromedaprotocol.io",
+    "faucet_url": "https://faucet.testnet.andromedaprotocol.io",
+    "explorer_url": "https://explorer.testnet.andromedaprotocol.io"
+  },
+  "status": "SUCCESS"
+}

@@ -1,22 +1,58 @@
 {
-    "include": [
+  "include": [
+    "src/**/*",
+    "tests/**/*",
+    "*.py"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/__pycache__",
+    "**/.*",
+    "venv",
+    "env"
+  ],
+  "defineConstant": {
+    "DEBUG": true
+  },
+  "pythonVersion": "3.9",
+  "pythonPlatform": "Windows",
+  "typeCheckingMode": "basic",
+  "useLibraryCodeForTypes": true,
+  "reportMissingImports": false,
+  "reportMissingTypeStubs": false,
+  "reportGeneralTypeIssues": "warning",
+  "reportOptionalMemberAccess": "warning",
+  "reportOptionalCall": "warning",
+  "reportOptionalIterable": "warning",
+  "reportOptionalContextManager": "warning",
+  "reportOptionalOperand": "warning",
+  "reportTypedDictNotRequiredAccess": "warning",
+  "reportPrivateImportUsage": "warning",
+  "reportUnboundVariable": "error",
+  "reportUnusedImport": "warning",
+  "reportUnusedClass": "warning",
+  "reportUnusedFunction": "warning",
+  "reportUnusedVariable": "warning",
+  "reportDuplicateImport": "warning",
+  "reportWildcardImportFromLibrary": "warning",
+  "reportInvalidStringEscapeSequence": "error",
+  "reportInvalidTypeVarUse": "warning",
+  "reportCallInDefaultInitializer": "warning",
+  "reportUnnecessaryIsInstance": "warning",
+  "reportUnnecessaryCast": "warning",
+  "reportUnnecessaryComparison": "warning",
+  "reportAssertAlwaysTrue": "warning",
+  "reportSelfClsParameterName": "warning",
+  "reportUnusedExpression": "warning",
+  "reportUnnecessaryTypeIgnoreComment": "warning",
+  "reportMatchNotExhaustive": "warning",
+  "executionEnvironments": [
+    {
+      "root": "src",
+      "pythonVersion": "3.9",
+      "extraPaths": [
         "src"
-    ],
-    "exclude": [
-        "**/__pycache__"
-    ],
-    "pythonVersion": "3.11",
-    "pythonPlatform": "Windows",
-    "executionEnvironments": [
-        {
-            "root": ".",
-            "pythonPath": "C:\\Program Files\\Python311\\python.exe",
-            "extraPaths": [
-                "."
-            ]
-        }
-    ],
-    "typeCheckingMode": "basic",
-    "reportMissingImports": "none",
-    "reportMissingModuleSource": "none"
+      ]
+    }
+  ]
 }

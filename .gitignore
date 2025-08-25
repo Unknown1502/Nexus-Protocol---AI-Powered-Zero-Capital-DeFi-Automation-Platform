@@ -23,12 +23,20 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# Virtual Environment
+# Virtual Environment (including all subdirectories)
 venv/
 env/
 ENV/
 env.bak/
 venv.bak/
+
+# Large Data Files
+backend/data/datasets/
+*.csv
+backend/data/datasets/financial/
+backend/data/datasets/financial/**/*.csv
+backend/data/datasets/financial/**/*.txt
+btcusd_1-min_data.csv
 
 # Node.js
 node_modules/
@@ -85,11 +93,16 @@ models/*.pkl
 models/*.h5
 models/*.pt
 models/*.pth
+*.pkl
+*.h5
+*.pt
+*.pth
 
 # Data Files
 data/raw/
 data/processed/
 data/external/
+backend/data/
 
 # Temporary Files
 tmp/

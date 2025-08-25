@@ -1,0 +1,58 @@
+{
+  "name": "nexus-consciousness-protocol",
+  "version": "1.0.0",
+  "description": "AI Consciousness-Driven DeFi Trading with Andromeda Integration",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run frontend:dev\" \"npm run backend:dev\"",
+    "frontend:dev": "cd frontend && npm run dev",
+    "backend:dev": "cd backend && .\\venv\\Scripts\\python.exe main.py",
+    "build": "cd frontend && npm run build",
+    "test": "cd backend && .\\venv\\Scripts\\python.exe -m pytest",
+    "lint": "cd frontend && npm run lint",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down"
+  },
+  "keywords": [
+    "ai",
+    "consciousness",
+    "defi",
+    "trading",
+    "andromeda",
+    "blockchain",
+    "cosmos"
+  ],
+  "author": "Nexus Protocol Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^6.1.0",
+    "@types/babel__generator": "^7.27.0",
+    "@types/babel__traverse": "^7.28.0",
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^5.0.0",
+    "concurrently": "^8.2.2",
+    "hardhat": "^3.0.1",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/nexus-consciousness-protocol.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/nexus-consciousness-protocol/issues"
+  },
+  "homepage": "https://github.com/your-org/nexus-consciousness-protocol#readme",
+  "dependencies": {
+    "@types/three": "^0.179.0",
+    "autoprefixer": "^10.4.21",
+    "lucide-react": "^0.539.0",
+    "postcss": "^8.5.6",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "tailwindcss": "^4.1.12",
+    "three": "^0.179.1"
+  }
+}
